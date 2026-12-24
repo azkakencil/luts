@@ -1,0 +1,6 @@
+{
+  "name": "LutStudio",
+  "description": "Pustaka dan laboratorium warna LUT 3D real-time untuk kreator SmoothCam dengan 24+ LUT orisinal, Studio pratinjau GPU, Racik LUT, dan ekspor cepat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

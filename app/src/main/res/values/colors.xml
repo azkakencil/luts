@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lab_bg">#FFF4F7FC</color>
+    <color name="lab_surface">#FFFFFFFF</color>
+    <color name="lab_ink">#FF0E1530</color>
+    <color name="lab_secondary">#FF53607A</color>
+    <color name="lab_blue">#FF3D6BFF</color>
+    <color name="lab_violet">#FF8B5CF6</color>
+    <color name="lab_cyan">#FF12C6E8</color>
+    <color name="lab_coral">#FFFF6B8A</color>
+</resources>

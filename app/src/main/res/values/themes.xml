@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LutStudio" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lab_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.LutStudio.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/lab_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_lutstudio_fg</item>
+        <item name="postSplashScreenTheme">@style/Theme.LutStudio</item>
+    </style>
+</resources>

@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "CloudLut": {
+      "title": "CloudLut",
+      "description": "Metadata, compact inline .cube payload, and optional preview thumbnail for LUTs published via Admin Panel.",
+      "type": "object",
+      "properties": {
+        "publisherUid": { "type": "string", "description": "Firebase Auth UID of the publishing admin." },
+        "name": { "type": "string", "description": "Original display name of the LUT." },
+        "description": { "type": "string", "description": "Short description of the color grade." },
+        "category": { "type": "string", "description": "Category enum name (e.g., CINEMATIC, TEAL_ORANGE)." },
+        "tags": { "type": "array", "description": "Bounded list of up to 10 short search tags." },
+        "author": { "type": "string", "description": "Creator credit." },
+        "license": { "type": "string", "description": "Distribution license text." },
+        "gridSize": { "type": "integer", "description": "3D LUT cube size: 17, 33, or 65." },
+        "fileSizeBytes": { "type": "integer", "description": "Raw LUT file size in bytes." },
+        "format": { "type": "string", "description": "File format: CUBE or HALD_PNG." },
+        "inputProfile": { "type": "string", "description": "Recommended input profile: STANDARD or LOG." },
+        "recommendedIntensity": { "type": "integer", "description": "Default blend intensity 0..100." },
+        "version": { "type": "integer", "description": "Monotonic version number." },
+        "sha256": { "type": "string", "description": "SHA-256 hex digest of the LUT file." },
+        "downloadUrl": { "type": "string", "description": "Optional external HTTPS URL to download the LUT binary." },
+        "inlineCubeContent": { "type": "string", "description": "Compact .cube text payload (<= 350KB) for instant cross-device sync." },
+        "previewSample": { "type": "string", "description": "Default sample scene: PORTRAIT, LANDSCAPE, FOOD, NIGHT." },
+        "previewImageUrl": { "type": "string", "description": "Optional custom preview image HTTPS URL." },
+        "previewThumbBase64": { "type": "string", "description": "Optional compressed JPEG Base64 preview thumbnail (<= 90KB)." },
+        "hidden": { "type": "boolean", "description": "Whether the LUT is hidden from public catalog." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["publisherUid", "name", "description", "category", "author", "license", "gridSize", "fileSizeBytes", "format", "inputProfile", "recommendedIntensity", "version", "sha256", "previewSample", "hidden", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlist entry granting Firestore admin rights to a UID.",
+      "type": "object",
+      "properties": {
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["grantedAt"]
+    }
+  },
+  "firestore": {
+    "/luts/{lutId}": {
+      "schema": { "$ref": "#/entities/CloudLut" },
+      "description": "Shared online LUT catalog managed by verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed admin allowlist."
+    }
+  }
+}

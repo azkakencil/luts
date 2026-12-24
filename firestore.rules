@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email == 'kholifsmartgadget@gmail.com')
+      );
+    }
+
+    function isValidCloudLut(data) {
+      return data.publisherUid is string && data.publisherUid.size() >= 1 && data.publisherUid.size() <= 128 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 600 &&
+        data.category is string && data.category in [
+          'CINEMATIC', 'TEAL_ORANGE', 'FILM_VINTAGE', 'MOODY', 'PASTEL',
+          'TRAVEL', 'PORTRAIT', 'FOOD', 'NIGHT_NEON', 'BLACK_WHITE',
+          'WEDDING', 'NATURE', 'URBAN', 'LOG_TO_REC709'
+        ] &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+        data.license is string && data.license.size() >= 1 && data.license.size() <= 120 &&
+        data.gridSize is int && data.gridSize in [17, 33, 65] &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 20971520 &&
+        data.format is string && data.format in ['CUBE', 'HALD_PNG'] &&
+        data.inputProfile is string && data.inputProfile in ['STANDARD', 'LOG'] &&
+        data.recommendedIntensity is int && data.recommendedIntensity >= 0 && data.recommendedIntensity <= 100 &&
+        data.version is int && data.version >= 1 && data.version <= 10000 &&
+        data.sha256 is string && data.sha256.size() >= 16 && data.sha256.size() <= 64 &&
+        data.previewSample is string && data.previewSample in ['PORTRAIT', 'LANDSCAPE', 'FOOD', 'NIGHT'] &&
+        data.hidden is bool &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+        (!('downloadUrl' in data) || data.downloadUrl == null || (data.downloadUrl is string && data.downloadUrl.size() <= 1000)) &&
+        (!('inlineCubeContent' in data) || data.inlineCubeContent == null || (data.inlineCubeContent is string && data.inlineCubeContent.size() <= 350000)) &&
+        (!('previewImageUrl' in data) || data.previewImageUrl == null || (data.previewImageUrl is string && data.previewImageUrl.size() <= 1000)) &&
+        (!('previewThumbBase64' in data) || data.previewThumbBase64 == null || (data.previewThumbBase64 is string && data.previewThumbBase64.size() <= 95000));
+    }
+
+    // Server-managed admin allowlist (no client writes allowed)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Shared online LUT catalog
+    match /luts/{lutId} {
+      allow get: if isValidId(lutId) && (existing().hidden == false || isAdmin());
+      // Aligned with client queries:
+      // 1) Public catalog: .whereEqualTo("hidden", false)
+      // 2) Admin management: .whereEqualTo("publisherUid", uid)
+      allow list: if existing().hidden == false ||
+        (isSignedIn() && existing().publisherUid == request.auth.uid);
+
+      allow create: if isAdmin() &&
+        isValidId(lutId) &&
+        incoming().publisherUid == request.auth.uid &&
+        incoming().keys().hasAll([
+          'publisherUid', 'name', 'description', 'category', 'author', 'license',
+          'gridSize', 'fileSizeBytes', 'format', 'inputProfile', 'recommendedIntensity',
+          'version', 'sha256', 'previewSample', 'hidden', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'publisherUid', 'name', 'description', 'category', 'tags', 'author', 'license',
+          'gridSize', 'fileSizeBytes', 'format', 'inputProfile', 'recommendedIntensity',
+          'version', 'sha256', 'downloadUrl', 'inlineCubeContent', 'previewSample',
+          'previewImageUrl', 'previewThumbBase64', 'hidden', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidCloudLut(incoming());
+
+      allow update: if isAdmin() &&
+        isValidId(lutId) &&
+        isValidCloudLut(incoming()) &&
+        incoming().publisherUid == existing().publisherUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'category', 'tags', 'author', 'license',
+          'gridSize', 'fileSizeBytes', 'format', 'inputProfile', 'recommendedIntensity',
+          'version', 'sha256', 'downloadUrl', 'inlineCubeContent', 'previewSample',
+          'previewImageUrl', 'previewThumbBase64', 'hidden', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(lutId);
+    }
+  }
+}
